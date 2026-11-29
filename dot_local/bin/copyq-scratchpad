@@ -1,0 +1,15 @@
+#!/bin/sh
+if i3-msg -t get_tree 2>/dev/null | grep -q '"class":"CopyQ"'; then
+  i3-msg '[class="CopyQ"] scratchpad show' >/dev/null 2>&1
+else
+  copyq >/dev/null 2>&1 &
+  i=0
+  while [ "$i" -lt 30 ]; do
+    if i3-msg -t get_tree 2>/dev/null | grep -q '"class":"CopyQ"'; then
+      i3-msg '[class="CopyQ"] scratchpad show' >/dev/null 2>&1
+      break
+    fi
+    i=$((i+1))
+    sleep 0.1
+  done
+fi
