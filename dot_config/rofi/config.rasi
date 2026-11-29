@@ -1,3 +1,4 @@
+@theme "Arc-Dark"
 configuration {
 modi: "combi,calc,run";
 combi-modi: "window,drun";
