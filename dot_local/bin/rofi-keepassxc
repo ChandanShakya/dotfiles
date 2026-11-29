@@ -1,0 +1,53 @@
+#!/bin/sh
+DB=/home/chandan/sync/Password/Passwords.kdbx
+CACHE=/run/user/$(id -u)/kpxc-master
+TTL=300
+MASTER=""
+if [ -f "$CACHE" ]; then
+  now=$(date +%s)
+  mtime=$(stat -c %Y "$CACHE" 2>/dev/null || echo 0)
+  age=$((now - mtime))
+  if [ "$age" -lt "$TTL" ]; then
+    MASTER=$(cat "$CACHE")
+  fi
+fi
+if [ -z "$MASTER" ]; then
+  MASTER=$(rofi -dmenu -i -password -p 'Master password')
+  [ -z "$MASTER" ] && exit
+  printf '%s' "$MASTER" > "$CACHE"
+  chmod 600 "$CACHE"
+fi
+touch "$CACHE"
+DISPLAY_LIST=$(printf '%s\n' "$MASTER" | keepassxc-cli export -q -f csv "$DB" 2>/dev/null | python3 -c '
+import csv,sys
+r=csv.reader(sys.stdin)
+header=next(r)
+gi=header.index("Group"); ti=header.index("Title"); ui=header.index("Username")
+for row in r:
+    group=row[gi]; title=row[ti]; user=row[ui]
+    if group=="Root":
+        entry=title
+    else:
+        entry=group[len("Root/"):]+"/"+title if group.startswith("Root/") else group+"/"+title
+    print(entry+" @@ "+user)
+')
+ENTRY_DISPLAY=$(printf '%s\n' "$DISPLAY_LIST" | rofi -dmenu -i -p 'Entry (type to filter)')
+[ -z "$ENTRY_DISPLAY" ] && exit
+ENTRY=${ENTRY_DISPLAY%% @@ *}
+ATTR=$(printf 'Password\nUsername\nTOTP\nURL\nCustom attribute...' | rofi -dmenu -i -p 'Attribute')
+[ -z "$ATTR" ] && exit
+if [ "$ATTR" = "Custom attribute..." ]; then
+  ATTRNAME=$(rofi -dmenu -i -p 'Attribute name')
+  [ -z "$ATTRNAME" ] && exit
+  ATTRARGS="clip -q -a $ATTRNAME"
+  DISPLAYATTR="$ATTRNAME"
+else
+  case "$ATTR" in
+    Password) ATTRARGS="clip -q -a Password"; DISPLAYATTR="Password" ;;
+    Username) ATTRARGS="clip -q -a UserName"; DISPLAYATTR="Username" ;;
+    TOTP) ATTRARGS="clip -q --totp"; DISPLAYATTR="TOTP" ;;
+    URL) ATTRARGS="clip -q -a URL"; DISPLAYATTR="URL" ;;
+  esac
+fi
+printf '%s\n' "$MASTER" | keepassxc-cli $ATTRARGS "$DB" "$ENTRY" 10 >/dev/null 2>&1 &
+dunstify "KeePassXC" "$DISPLAYATTR copied for $ENTRY"

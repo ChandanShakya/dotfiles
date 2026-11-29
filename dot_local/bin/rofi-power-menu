@@ -1,0 +1,9 @@
+#!/bin/sh
+chosen=$(printf 'Lock\nSuspend\nHibernate\nReboot\nShutdown\nCancel' | rofi -dmenu -p 'Power')
+case "$chosen" in
+  Lock) i3lock -c 000000 ;;
+  Suspend) systemctl suspend ;;
+  Hibernate) systemctl hibernate ;;
+  Reboot) systemctl reboot ;;
+  Shutdown) systemctl poweroff ;;
+esac

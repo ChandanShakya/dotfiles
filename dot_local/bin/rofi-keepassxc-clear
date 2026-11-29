@@ -1,0 +1,3 @@
+#!/bin/sh
+rm -f "/run/user/$(id -u)/kpxc-master"
+dunstify "KeePassXC" "Master password cache cleared"
