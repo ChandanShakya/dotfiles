@@ -1,12 +1,16 @@
 #!/bin/sh
-if i3-msg -t get_tree 2>/dev/null | grep -q '"class":"CopyQ"'; then
-  i3-msg '[class="CopyQ"] scratchpad show' >/dev/null 2>&1
+if i3-msg -t get_tree 2>/dev/null | grep -q '"class":"copyq"'; then
+  i3-msg '[class="copyq"] scratchpad show' >/dev/null 2>&1
 else
   copyq >/dev/null 2>&1 &
   i=0
-  while [ "$i" -lt 30 ]; do
-    if i3-msg -t get_tree 2>/dev/null | grep -q '"class":"CopyQ"'; then
-      i3-msg '[class="CopyQ"] scratchpad show' >/dev/null 2>&1
+  while [ "$i" -lt 50 ]; do
+    if i3-msg -t get_tree 2>/dev/null | grep -q '"class":"copyq"'; then
+      i3-msg '[class="copyq"] floating enable' >/dev/null 2>&1
+      i3-msg '[class="copyq"] resize set 700 500' >/dev/null 2>&1
+      i3-msg '[class="copyq"] move to scratchpad' >/dev/null 2>&1
+      sleep 0.2
+      i3-msg '[class="copyq"] scratchpad show' >/dev/null 2>&1
       break
     fi
     i=$((i+1))
